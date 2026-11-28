@@ -1,5 +1,5 @@
 // PineScript timeframe.* functions
-// v1.2
+// v1.3
 
 class Timeframe
 {
@@ -35,7 +35,70 @@ public:
    
    static int InSeconds(string resolution)
    {
-      return (int)GetTimeframe(resolution);
+      if (resolution == NULL || StringLen(resolution) == 0)
+      {
+         return 0;
+      }
+      if (resolution == "t")
+      {
+         return 1;
+      }
+      string suffix = LastChar(resolution);
+      if (resolution == "D" || suffix == "D")
+      {
+         int days = resolution == "D" ? 1 : (int)StringToInteger(resolution);
+         return days * 86400;
+      }
+      if (resolution == "W" || suffix == "W")
+      {
+         int weeks = resolution == "W" ? 1 : (int)StringToInteger(resolution);
+         return weeks * 604800;
+      }
+      if (resolution == "M" || suffix == "M")
+      {
+         int months = resolution == "M" ? 1 : (int)StringToInteger(resolution);
+         return months * 2592000;
+      }
+      if (suffix == "H")
+      {
+         return (int)StringToInteger(resolution) * 3600;
+      }
+      if (suffix == "S")
+      {
+         return (int)StringToInteger(resolution);
+      }
+      int minutes = (int)StringToInteger(resolution);
+      if (minutes <= 0)
+      {
+         return 0;
+      }
+      return minutes * 60;
+   }
+
+   // Pine timeframe.from_seconds: months (30d), then weeks, days, minutes, otherwise seconds.
+   static string FromSeconds(int seconds)
+   {
+      if (seconds <= 0)
+      {
+         return "";
+      }
+      if (seconds % 2592000 == 0)
+      {
+         return IntegerToString(seconds / 2592000) + "M";
+      }
+      if (seconds % 604800 == 0)
+      {
+         return IntegerToString(seconds / 604800) + "W";
+      }
+      if (seconds % 86400 == 0)
+      {
+         return IntegerToString(seconds / 86400) + "D";
+      }
+      if (seconds % 60 == 0)
+      {
+         return IntegerToString(seconds / 60);
+      }
+      return IntegerToString(seconds) + "S";
    }
    
    static int Multiplier()
@@ -133,15 +196,55 @@ public:
    
    static ENUM_TIMEFRAMES GetTimeframe(string resolution)
    {
-      if (resolution == "1") { return PERIOD_M1; }
-      if (resolution == "5") { return PERIOD_M5; }
-      if (resolution == "15") { return PERIOD_M15; }
-      if (resolution == "30") { return PERIOD_M30; }
-      if (resolution == "60" || resolution == "1H") { return PERIOD_H1; }
-      if (resolution == "240") { return PERIOD_H4; }
-      if (resolution == "D") { return PERIOD_D1; }
-      if (resolution == "W") { return PERIOD_W1; }
-      if (resolution == "M") { return PERIOD_MN1; }
+      if (resolution == "D" || resolution == "1D") { return PERIOD_D1; }
+      if (resolution == "W" || resolution == "1W") { return PERIOD_W1; }
+      if (resolution == "M" || resolution == "1M") { return PERIOD_MN1; }
+      string suffix = LastChar(resolution);
+      if (suffix == "H")
+      {
+         return MinutesToTimeframe((int)StringToInteger(resolution) * 60);
+      }
+      if (suffix == "S" || suffix == "D" || suffix == "W" || suffix == "M")
+      {
+         return PERIOD_CURRENT;
+      }
+      return MinutesToTimeframe((int)StringToInteger(resolution));
+   }
+
+private:
+   static string LastChar(string resolution)
+   {
+      int len = StringLen(resolution);
+      if (len <= 0)
+      {
+         return "";
+      }
+      return StringSubstr(resolution, len - 1, 1);
+   }
+
+   static ENUM_TIMEFRAMES MinutesToTimeframe(int minutes)
+   {
+      switch (minutes)
+      {
+         case 1: return PERIOD_M1;
+         case 2: return PERIOD_M2;
+         case 3: return PERIOD_M3;
+         case 4: return PERIOD_M4;
+         case 5: return PERIOD_M5;
+         case 6: return PERIOD_M6;
+         case 10: return PERIOD_M10;
+         case 12: return PERIOD_M12;
+         case 15: return PERIOD_M15;
+         case 20: return PERIOD_M20;
+         case 30: return PERIOD_M30;
+         case 60: return PERIOD_H1;
+         case 120: return PERIOD_H2;
+         case 180: return PERIOD_H3;
+         case 240: return PERIOD_H4;
+         case 360: return PERIOD_H6;
+         case 480: return PERIOD_H8;
+         case 720: return PERIOD_H12;
+      }
       return PERIOD_CURRENT;
    }
 };
