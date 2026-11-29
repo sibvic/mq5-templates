@@ -192,7 +192,33 @@ public:
       return result;
    }
 
+   static string FormatTime(int timeMs, string format, string timezone = "")
+   {
+      if (timeMs == INT_MIN)
+      {
+         return "NaN";
+      }
+      datetime stamp = (datetime)(timeMs / 1000);
+      MqlDateTime dt;
+      TimeToStruct(stamp, dt);
+      string text = format;
+      string year = IntegerToString(dt.year);
+      StringReplace(text, "yyyy", year);
+      StringReplace(text, "yy", StringLen(year) >= 2 ? StringSubstr(year, StringLen(year) - 2) : year);
+      StringReplace(text, "MM", Pad2(dt.mon));
+      StringReplace(text, "dd", Pad2(dt.day));
+      StringReplace(text, "HH", Pad2(dt.hour));
+      StringReplace(text, "mm", Pad2(dt.min));
+      StringReplace(text, "ss", Pad2(dt.sec));
+      return text;
+   }
+
 private:
+   static string Pad2(int value)
+   {
+      return value < 10 ? "0" + IntegerToString(value) : IntegerToString(value);
+   }
+
    // MQL5: SymbolInfoDouble(Symbol(), SYMBOL_POINT) replaces MQL4 MarketInfo(Symbol(), MODE_POINT)
    static double MintickFromPoint()
    {
