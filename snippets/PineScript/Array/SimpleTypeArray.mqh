@@ -1,4 +1,4 @@
-// Simple type array v1.2
+// Simple type array v1.3
 
 #ifndef SimpleTypeArray_IMPL
 #define SimpleTypeArray_IMPL
@@ -7,7 +7,6 @@ template <typename CLASS_TYPE>
 interface ISimpleTypeArray : public ITArray<CLASS_TYPE>
 {
 public:
-   virtual ISimpleTypeArray<CLASS_TYPE>* Clear() = 0;
    virtual ISimpleTypeArray<CLASS_TYPE>* Copy() = 0;
    virtual ISimpleTypeArray<CLASS_TYPE>* Slice(int from, int to) = 0;
 };

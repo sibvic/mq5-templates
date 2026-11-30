@@ -4,8 +4,6 @@
 template <typename CLASS_TYPE>
 interface ICustomTypeArray : public ITArray<CLASS_TYPE>
 {
-public:
-   virtual ICustomTypeArray<CLASS_TYPE>* Clear() = 0;
 };
 
 template <typename CLASS_TYPE>

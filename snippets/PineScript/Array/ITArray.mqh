@@ -1,4 +1,4 @@
-// Template for array interface v2.0
+// Template for array interface v2.1
 
 template <typename CLASS_TYPE>
 interface ITArray
@@ -16,4 +16,5 @@ public:
    virtual CLASS_TYPE Remove(int index) = 0;
    virtual int Includes(CLASS_TYPE value) = 0;
    virtual void Sort(bool ascending) = 0;
+   virtual ITArray<CLASS_TYPE>* Clear() = 0;
 };
