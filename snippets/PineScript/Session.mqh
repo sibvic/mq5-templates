@@ -8,6 +8,8 @@
 //   all, every bar counts as a market bar.
 // IsPreMarket / IsPostMarket: intraday bar is in the quote session and outside
 //   the trade session, before the first trade open or after the last trade close.
+//   A session that crosses midnight stays in that window. After its close the
+//   gap is post-market, then pre-market up to the next open.
 //   Always false on daily and higher timeframes.
 // IsFirstBar / IsLastBar: same boundary as the regular-session pair.
 
@@ -125,9 +127,17 @@ class Session
       return false;
    }
 
+   // Linear sessions use the earliest open and latest close: [openSec, closeSec).
+   // A session whose close is earlier than its open crosses midnight (22:00-02:00).
+   // SecondsOfDay folds that next-day close onto this morning, so from > to.
+   // The window then wraps: [openSec, 86400) and [0, closeSec), and closeSec < openSec.
    static bool RegularBounds(const int &from[], const int &to[], const int count, int &openSec, int &closeSec)
    {
       bool found = false;
+      int wrapFrom[];
+      int wrapTo[];
+      ArrayResize(wrapFrom, 0);
+      ArrayResize(wrapTo, 0);
       for (int i = 0; i < count; ++i)
       {
          // SecondsOfDay maps a midnight close to 0. That close is the end of the day.
@@ -136,8 +146,17 @@ class Session
          {
             end = 86400;
          }
-         if (from[i] >= end)
+         if (from[i] == end)
          {
+            continue;
+         }
+         if (from[i] > end)
+         {
+            int n = ArraySize(wrapFrom);
+            ArrayResize(wrapFrom, n + 1);
+            ArrayResize(wrapTo, n + 1);
+            wrapFrom[n] = from[i];
+            wrapTo[n] = end;
             continue;
          }
          if (!found || from[i] < openSec)
@@ -150,7 +169,116 @@ class Session
          }
          found = true;
       }
-      return found;
+      if (ArraySize(wrapFrom) == 0)
+      {
+         return found;
+      }
+      int linOpen = 0;
+      int linClose = 0;
+      if (found)
+      {
+         linOpen = openSec;
+         linClose = closeSec;
+      }
+      return BoundsIncludingWraps(found, linOpen, linClose, wrapFrom, wrapTo, openSec, closeSec);
+   }
+
+   // Smallest window that covers the linear envelope and every overnight session.
+   // Breaks inside that window stay inside it. The longest remaining gap is the
+   // off-hours stretch between the last close and the next open.
+   static bool BoundsIncludingWraps(const bool hasLinear, const int linOpen, const int linClose,
+      const int &wrapFrom[], const int &wrapTo[], int &openSec, int &closeSec)
+   {
+      int fromSeg[];
+      int toSeg[];
+      ArrayResize(fromSeg, 0);
+      ArrayResize(toSeg, 0);
+      if (hasLinear)
+      {
+         ArrayResize(fromSeg, 1);
+         ArrayResize(toSeg, 1);
+         fromSeg[0] = linOpen;
+         toSeg[0] = linClose;
+      }
+      int n = ArraySize(fromSeg);
+      int wrapCount = ArraySize(wrapFrom);
+      for (int w = 0; w < wrapCount; ++w)
+      {
+         ArrayResize(fromSeg, n + 2);
+         ArrayResize(toSeg, n + 2);
+         fromSeg[n] = wrapFrom[w];
+         toSeg[n] = 86400;
+         fromSeg[n + 1] = 0;
+         toSeg[n + 1] = wrapTo[w];
+         n += 2;
+      }
+      if (n == 0)
+      {
+         return false;
+      }
+      for (int a = 1; a < n; ++a)
+      {
+         int start = fromSeg[a];
+         int end = toSeg[a];
+         int b = a;
+         while (b > 0 && fromSeg[b - 1] > start)
+         {
+            fromSeg[b] = fromSeg[b - 1];
+            toSeg[b] = toSeg[b - 1];
+            b--;
+         }
+         fromSeg[b] = start;
+         toSeg[b] = end;
+      }
+      int merged = 0;
+      for (int s = 0; s < n; ++s)
+      {
+         if (merged == 0 || fromSeg[s] > toSeg[merged - 1])
+         {
+            fromSeg[merged] = fromSeg[s];
+            toSeg[merged] = toSeg[s];
+            merged++;
+         }
+         else if (toSeg[s] > toSeg[merged - 1])
+         {
+            toSeg[merged - 1] = toSeg[s];
+         }
+      }
+      int bestLen = -1;
+      int bestFrom = 0;
+      int bestTo = 0;
+      for (int g = 0; g < merged - 1; ++g)
+      {
+         int gapFrom = toSeg[g];
+         int gapTo = fromSeg[g + 1];
+         int len = gapTo - gapFrom;
+         if (len > bestLen)
+         {
+            bestLen = len;
+            bestFrom = gapFrom;
+            bestTo = gapTo;
+         }
+      }
+      int circFrom = toSeg[merged - 1];
+      int circTo = fromSeg[0];
+      int circLen = (86400 - circFrom) + circTo;
+      if (circLen > 0 && circLen >= bestLen)
+      {
+         bestLen = circLen;
+         bestFrom = circFrom;
+         bestTo = circTo;
+      }
+      if (bestLen <= 0)
+      {
+         openSec = 0;
+         closeSec = 86400;
+         return true;
+      }
+      // Circular gap: [bestTo, bestFrom) sits on this day, so bestTo < bestFrom.
+      // Interior gap: the window wraps, open is bestTo and close is bestFrom.
+      openSec = bestTo;
+      closeSec = bestFrom;
+      return true;
    }
 
    static bool HasAnyTradeSession()
@@ -212,15 +340,32 @@ class Session
       {
          return ENUM_SESSION_KIND_NONE;
       }
-      if (tod < openSec)
+      if (openSec <= closeSec)
       {
-         return ENUM_SESSION_KIND_PRE;
+         if (tod < openSec)
+         {
+            return ENUM_SESSION_KIND_PRE;
+         }
+         if (tod >= closeSec)
+         {
+            return ENUM_SESSION_KIND_POST;
+         }
+         return ENUM_SESSION_KIND_NONE;
       }
-      if (tod >= closeSec)
+      // Trade window crosses midnight: [openSec, 86400) and [0, closeSec).
+      // This bar is outside every trade session. A break inside the window is
+      // neither pre nor post. The gap [closeSec, openSec) is after the close,
+      // then before the next open.
+      if (tod >= openSec || tod < closeSec)
+      {
+         return ENUM_SESSION_KIND_NONE;
+      }
+      int mid = closeSec + (openSec - closeSec) / 2;
+      if (tod < mid)
       {
          return ENUM_SESSION_KIND_POST;
       }
-      return ENUM_SESSION_KIND_NONE;
+      return ENUM_SESSION_KIND_PRE;
    }
 
 public:
