@@ -1,4 +1,4 @@
-// Simple type array v1.3
+// Simple type array v1.4
 
 #ifndef SimpleTypeArray_IMPL
 #define SimpleTypeArray_IMPL
@@ -7,6 +7,7 @@ template <typename CLASS_TYPE>
 interface ISimpleTypeArray : public ITArray<CLASS_TYPE>
 {
 public:
+   virtual ISimpleTypeArray<CLASS_TYPE>* Clear() = 0;
    virtual ISimpleTypeArray<CLASS_TYPE>* Copy() = 0;
    virtual ISimpleTypeArray<CLASS_TYPE>* Slice(int from, int to) = 0;
 };
@@ -215,13 +216,18 @@ public:
    CLASS_TYPE Get(int index)
    {
       int size = Size();
-      if (index >= size || size == 0)
-      {
-         return _emptyValue;
-      }
       if (index < 0)
       {
-         index = size + index;
+         // index < -size covers na (INT_MIN). size + INT_MIN overflows and stays negative.
+         if (index < -size)
+         {
+            return _emptyValue;
+         }
+         index += size;
+      }
+      if (index < 0 || index >= size)
+      {
+         return _emptyValue;
       }
       return _array[index];
    }

@@ -55,6 +55,7 @@ class Session
    }
 
    // Session bounds come back as seconds from 00:00. Some builds return a full datetime.
+   // Result is in [0, 86400). Midnight (86400) is the next day's 0.
    static int SecondsOfDay(const datetime value)
    {
       long seconds = (long)value;
@@ -62,7 +63,7 @@ class Session
       {
          return 0;
       }
-      if (seconds > 86400)
+      if (seconds >= 86400)
       {
          seconds = seconds % 86400;
       }
@@ -129,7 +130,13 @@ class Session
       bool found = false;
       for (int i = 0; i < count; ++i)
       {
-         if (from[i] >= to[i])
+         // SecondsOfDay maps a midnight close to 0. That close is the end of the day.
+         int end = to[i];
+         if (end == 0)
+         {
+            end = 86400;
+         }
+         if (from[i] >= end)
          {
             continue;
          }
@@ -137,9 +144,9 @@ class Session
          {
             openSec = from[i];
          }
-         if (!found || to[i] > closeSec)
+         if (!found || end > closeSec)
          {
-            closeSec = to[i];
+            closeSec = end;
          }
          found = true;
       }

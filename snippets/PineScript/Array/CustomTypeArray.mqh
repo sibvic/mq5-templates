@@ -4,6 +4,8 @@
 template <typename CLASS_TYPE>
 interface ICustomTypeArray : public ITArray<CLASS_TYPE>
 {
+public:
+   virtual ICustomTypeArray<CLASS_TYPE>* Clear() = 0;
 };
 
 template <typename CLASS_TYPE>
@@ -223,13 +225,17 @@ public:
    CLASS_TYPE Get(int index)
    {
       int size = Size();
-      if (index >= size || size == 0)
-      {
-         return NULL;
-      }
       if (index < 0)
       {
-         index = size + index;
+         if (index < -size)
+         {
+            return NULL;
+         }
+         index += size;
+      }
+      if (index < 0 || index >= size)
+      {
+         return NULL;
       }
       return _array[index];
    }

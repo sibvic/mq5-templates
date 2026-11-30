@@ -1,5 +1,5 @@
 // Time-related functions from Pine Script
-// v1.3
+// v1.4
 
 class PineScriptTime
 {
@@ -131,6 +131,16 @@ public:
    static int ToMS(datetime time)
    {
       return time * 1000;
+   }
+   // UNIX time of the calendar day that contains time, in the same seconds unit as the chart time array.
+   static datetime TradingDay(datetime time)
+   {
+      MqlDateTime dt;
+      TimeToStruct(time, dt);
+      dt.hour = 0;
+      dt.min = 0;
+      dt.sec = 0;
+      return StructToTime(dt);
    }
    static int Year(datetime time)
    {
