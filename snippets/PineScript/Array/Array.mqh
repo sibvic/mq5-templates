@@ -1,4 +1,4 @@
-// Array v1.12
+// Array v1.13
 #include <PineScript/Array/IArray.mqh>
 #include <PineScript/Array/LineArray.mqh>
 #include <PineScript/Array/IntArray.mqh>
@@ -399,6 +399,145 @@ public:
          res += val;
       }
       return res;
+   }
+
+   static double PercentileLinearInterpolationSorted(double &values[], int count, double percentage)
+   {
+      if (count <= 0)
+      {
+         return EMPTY_VALUE;
+      }
+      ArrayResize(values, count);
+      ArraySort(values);
+      if (count == 1 || percentage <= 0.0)
+      {
+         return values[0];
+      }
+      if (percentage >= 100.0)
+      {
+         return values[count - 1];
+      }
+      double rank = (percentage / 100.0) * (count - 1);
+      int lower = (int)MathFloor(rank);
+      int upper = (int)MathCeil(rank);
+      if (lower < 0)
+      {
+         lower = 0;
+      }
+      if (upper > count - 1)
+      {
+         upper = count - 1;
+      }
+      if (lower == upper)
+      {
+         return values[lower];
+      }
+      double weight = rank - lower;
+      return values[lower] + weight * (values[upper] - values[lower]);
+   }
+   static double PercentileLinearInterpolation(ISimpleTypeArray<double>* array, double percentage)
+   {
+      if (array == NULL || array.Size() == 0)
+      {
+         return EMPTY_VALUE;
+      }
+      int size = array.Size();
+      double values[];
+      ArrayResize(values, size);
+      int count = 0;
+      for (int i = 0; i < size; ++i)
+      {
+         double val = array.Get(i);
+         if (val == EMPTY_VALUE)
+         {
+            continue;
+         }
+         values[count] = val;
+         count++;
+      }
+      return PercentileLinearInterpolationSorted(values, count, percentage);
+   }
+   static double PercentileLinearInterpolation(ISimpleTypeArray<int>* array, double percentage)
+   {
+      if (array == NULL || array.Size() == 0)
+      {
+         return EMPTY_VALUE;
+      }
+      int size = array.Size();
+      double values[];
+      ArrayResize(values, size);
+      int count = 0;
+      for (int i = 0; i < size; ++i)
+      {
+         int val = array.Get(i);
+         if (val == INT_MIN)
+         {
+            continue;
+         }
+         values[count] = val;
+         count++;
+      }
+      return PercentileLinearInterpolationSorted(values, count, percentage);
+   }
+
+   static double MedianSorted(double &values[], int count)
+   {
+      if (count <= 0)
+      {
+         return EMPTY_VALUE;
+      }
+      ArrayResize(values, count);
+      ArraySort(values);
+      int mid = count / 2;
+      if ((count % 2) == 1)
+      {
+         return values[mid];
+      }
+      return (values[mid - 1] + values[mid]) / 2.0;
+   }
+   static double Median(ISimpleTypeArray<double>* array)
+   {
+      if (array == NULL || array.Size() == 0)
+      {
+         return EMPTY_VALUE;
+      }
+      int size = array.Size();
+      double values[];
+      ArrayResize(values, size);
+      int count = 0;
+      for (int i = 0; i < size; ++i)
+      {
+         double val = array.Get(i);
+         if (val == EMPTY_VALUE)
+         {
+            continue;
+         }
+         values[count] = val;
+         count++;
+      }
+      return MedianSorted(values, count);
+   }
+   static double Median(ISimpleTypeArray<int>* array)
+   {
+      if (array == NULL || array.Size() == 0)
+      {
+         return EMPTY_VALUE;
+      }
+      int size = array.Size();
+      double values[];
+      ArrayResize(values, size);
+      int count = 0;
+      for (int i = 0; i < size; ++i)
+      {
+         int val = array.Get(i);
+         if (val == INT_MIN)
+         {
+            continue;
+         }
+         values[count] = val;
+         count++;
+      }
+      return MedianSorted(values, count);
    }
 };
 

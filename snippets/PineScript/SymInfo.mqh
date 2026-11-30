@@ -1,5 +1,5 @@
 // syminfo.* functions from Pine Script
-// v1.1
+// v1.2
 
 class SymInfo
 {
@@ -11,10 +11,26 @@ public:
       int mult = digits == 3 || digits == 5 ? 10 : 1;
       return point * mult;
    }
+
+   // MetaTrader has no TradingView exchange prefix.
+   static string Prefix()
+   {
+      return "";
+   }
    
    static string Ticker()
    {
       return _Symbol;
+   }
+
+   static string TickerId()
+   {
+      return _Symbol;
+   }
+
+   static string Type(string symbol)
+   {
+      return "forex";
    }
 
    static string Timezone()

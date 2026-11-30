@@ -180,9 +180,19 @@ public:
          case PERIOD_M30:
             return "30";
          case PERIOD_H1:
-            return "60";
+            return "1H";
+         case PERIOD_H2:
+            return "2H";
+         case PERIOD_H3:
+            return "3H";
          case PERIOD_H4:
-            return "240";
+            return "4H";
+         case PERIOD_H6:
+            return "6H";
+         case PERIOD_H8:
+            return "8H";
+         case PERIOD_H12:
+            return "12H";
          case PERIOD_D1:
             return "D";
          case PERIOD_W1:

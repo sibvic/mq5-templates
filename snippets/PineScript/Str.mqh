@@ -128,6 +128,25 @@ public:
    {
       return StringLen(str);
    }
+   static string Lower(string source)
+   {
+      StringToLower(source);
+      return source;
+   }
+   // source repeated count times. count <= 0, including na, yields "".
+   static string Repeat(string source, int count)
+   {
+      if (count <= 0)
+      {
+         return "";
+      }
+      string result = "";
+      for (int i = 0; i < count; ++i)
+      {
+         result += source;
+      }
+      return result;
+   }
    // begin_pos is inclusive, end_pos is exclusive. INT_MIN end_pos runs through the end of source.
    static string Substring(string source, int begin_pos, int end_pos = INT_MIN)
    {
