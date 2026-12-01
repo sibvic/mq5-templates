@@ -1,5 +1,5 @@
 // PineScript timeframe.* functions
-// v1.3
+// v1.4
 
 class Timeframe
 {
@@ -162,9 +162,11 @@ public:
       return INT_MIN;
    }
 
+   // Pine timeframe.isintraday is false on D/W/M. ~ is bitwise NOT, so
+   // ~true and ~false are both nonzero and this used to stay true on D1.
    static bool IsIntraday()
    {
-      return ~IsDWM();
+      return !IsDWM();
    }
    
    static string ToString(ENUM_TIMEFRAMES resolution)
