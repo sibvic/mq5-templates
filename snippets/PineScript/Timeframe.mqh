@@ -1,5 +1,5 @@
 // PineScript timeframe.* functions
-// v1.3
+// v1.4
 
 class Timeframe
 {
@@ -125,6 +125,18 @@ public:
       datetime currentBar = iTime(_Symbol, _Period, pos);
       datetime prevBar = iTime(_Symbol, _Period, pos + 1);
       ENUM_TIMEFRAMES tf = GetTimeframe(timeframe);
+      int intervalSec = InSeconds(timeframe);
+      int tfSec = (int)PeriodSeconds(tf);
+      // "2D"/"2W"/"3M" have no native MT period; bucket the nearest D/W/M bar times.
+      if (intervalSec > 0 && tfSec > 0 && intervalSec > tfSec)
+      {
+         datetime t0 = iTime(_Symbol, tf, iBarShift(_Symbol, tf, currentBar));
+         datetime t1 = iTime(_Symbol, tf, iBarShift(_Symbol, tf, prevBar));
+         if (t0 > 0 && t1 > 0)
+         {
+            return ((long)t0 / intervalSec) != ((long)t1 / intervalSec);
+         }
+      }
       return iBarShift(_Symbol, tf, currentBar) != iBarShift(_Symbol, tf, prevBar);
    }
    
@@ -214,7 +226,20 @@ public:
       {
          return MinutesToTimeframe((int)StringToInteger(resolution) * 60);
       }
-      if (suffix == "S" || suffix == "D" || suffix == "W" || suffix == "M")
+      // FromSeconds(172800) emits "2D"; MT has no PERIOD_D2, so use the D/W/M base.
+      if (suffix == "D")
+      {
+         return PERIOD_D1;
+      }
+      if (suffix == "W")
+      {
+         return PERIOD_W1;
+      }
+      if (suffix == "M")
+      {
+         return PERIOD_MN1;
+      }
+      if (suffix == "S")
       {
          return PERIOD_CURRENT;
       }
